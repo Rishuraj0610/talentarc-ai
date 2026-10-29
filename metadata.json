@@ -1,0 +1,6 @@
+{
+  "name": "Placement Assistant",
+  "description": "Multi-agent HR tool for resume parsing, ATS scoring, TalentArc AI direct mistake correction, cover letter tailoring, and mock interview preparations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "user": {
+      "title": "User Profile",
+      "description": "Candidate user profile and preference settings",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "experienceLevel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "resume": {
+      "title": "Candidate Resume",
+      "description": "Parsed candidate resume content, extracted skills, and raw text",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "fileName": { "type": "string" },
+        "rawText": { "type": "string" },
+        "summary": { "type": "string" },
+        "extractedSkills": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "rawText"]
+    },
+    "audit": {
+      "title": "ATS Multi-Agent Audit Report",
+      "description": "Comprehensive resume audit with multi-agent debate logs and section scores",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "companyName": { "type": "string" },
+        "jobDescription": { "type": "string" },
+        "atsScore": { "type": "number" },
+        "agentDebate": { "type": "array" },
+        "recommendations": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "atsScore"]
+    },
+    "application": {
+      "title": "Job Application",
+      "description": "Tracked job application with status, notes, and deadlines",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "company": { "type": "string" },
+        "role": { "type": "string" },
+        "stage": { "type": "string" },
+        "appliedDate": { "type": "string" },
+        "salaryRange": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "company", "role", "stage"]
+    },
+    "interviewPrep": {
+      "title": "Mock Interview Prep",
+      "description": "Behavioral and technical Q&A preparation cards",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "role": { "type": "string" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "role"]
+    },
+    "coverLetter": {
+      "title": "Tailored Cover Letter",
+      "description": "Targeted cover letter generated from resume and job description",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "company": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "content"]
+    },
+    "sharedReport": {
+      "title": "Shareable ATS Audit Report",
+      "description": "Public read-only ATS report link",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "reportData": { "type": "object" },
+        "isRevoked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "reportData"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "Root candidate user profile"
+    },
+    "/users/{userId}/resumes/{resumeId}": {
+      "schema": "resume",
+      "description": "User uploaded and parsed resumes"
+    },
+    "/users/{userId}/audits/{auditId}": {
+      "schema": "audit",
+      "description": "ATS multi-agent audit reports"
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": "application",
+      "description": "Kanban job tracker applications"
+    },
+    "/users/{userId}/interviewPreps/{prepId}": {
+      "schema": "interviewPrep",
+      "description": "Targeted interview prep sessions"
+    },
+    "/users/{userId}/coverLetters/{letterId}": {
+      "schema": "coverLetter",
+      "description": "Tailored cover letters"
+    },
+    "/sharedReports/{reportId}": {
+      "schema": "sharedReport",
+      "description": "Shareable read-only ATS audit reports"
+    }
+  }
+}
