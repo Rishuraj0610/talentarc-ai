@@ -1,23 +1,26 @@
 import { Request, Response, NextFunction } from "express";
+import { Redis } from "@upstash/redis";
+import { Ratelimit } from "@upstash/ratelimit";
 import { getServerEnv } from "../env";
 import { getAdminFirestore } from "../firebaseAdmin";
 
-// Attempt to import Upstash if available
-let upstashRatelimitGuest: any = null;
-let upstashRatelimitUser: any = null;
+let upstashRatelimitGuest: Ratelimit | null = null;
+let upstashRatelimitUser: Ratelimit | null = null;
+let upstashInitialized = false;
 
-function getUpstashLimiters() {
-  if (upstashRatelimitGuest && upstashRatelimitUser) {
-    return { guestLimiter: upstashRatelimitGuest, userLimiter: upstashRatelimitUser };
+function getUpstashLimiters(): { guestLimiter: Ratelimit; userLimiter: Ratelimit } | null {
+  if (upstashInitialized) {
+    if (upstashRatelimitGuest && upstashRatelimitUser) {
+      return { guestLimiter: upstashRatelimitGuest, userLimiter: upstashRatelimitUser };
+    }
+    return null;
   }
 
+  upstashInitialized = true;
   const env = getServerEnv();
+
   if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
     try {
-      // Dynamic import or require
-      const { Redis } = require("@upstash/redis");
-      const { Ratelimit } = require("@upstash/ratelimit");
-
       const redis = new Redis({
         url: env.UPSTASH_REDIS_REST_URL,
         token: env.UPSTASH_REDIS_REST_TOKEN,

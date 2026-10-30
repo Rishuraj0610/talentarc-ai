@@ -115,7 +115,7 @@ app.get("/api/health", (_req: Request, res: Response) => {
 // ==============================================================================
 // 2. IN-MEMORY DOCUMENT TEXT EXTRACTION (PDF / DOCX / Images <= 4MB)
 // ==============================================================================
-app.post("/api/extract-text", async (req: Request, res: Response) => {
+app.post("/api/extract-text", rateLimitAiRequests, async (req: Request, res: Response) => {
   const { fileData, mimeType, fileName } = req.body;
 
   if (!fileData || !mimeType) {
@@ -224,9 +224,16 @@ app.post(
   async (req: Request, res: Response) => {
     const { resumeText, jobDescription, targetCompany } = req.body;
 
-    if (!resumeText || !jobDescription) {
+    const rawResume = String(resumeText || "").trim();
+    const rawJd = String(jobDescription || "").trim();
+
+    if (!rawResume || !rawJd) {
       return res.status(400).json({ error: "Resume text and Job Description are required." });
     }
+
+    // High-concurrency memory guard: cap payload lengths
+    const safeResume = rawResume.slice(0, 35000);
+    const safeJd = rawJd.slice(0, 15000);
 
     try {
       const ai = getAiClient();
@@ -239,11 +246,11 @@ Evaluate the candidate's resume strictly against the target Job Description and 
 Identify hard keyword gaps, missing technical proficiencies, passive bullet points, formatting risks, and lack of metrics.
 
 <resume_input>
-${resumeText}
+${safeResume}
 </resume_input>
 
 <job_description>
-${jobDescription}
+${safeJd}
 </job_description>
 
 Provide your critical analysis as concise JSON with:
@@ -260,11 +267,11 @@ Review the candidate's resume against the Job Description and company culture ($
 Identify transferable architectures, non-traditional project scale, hidden leverage, and deep fundamental competencies.
 
 <resume_input>
-${resumeText}
+${safeResume}
 </resume_input>
 
 <job_description>
-${jobDescription}
+${safeJd}
 </job_description>
 
 Provide your advocate analysis as concise JSON with:
@@ -291,11 +298,11 @@ ${JSON.stringify(advocateData)}
 
 INPUTS:
 <resume_input>
-${resumeText}
+${safeResume}
 </resume_input>
 
 <job_description>
-${jobDescription}
+${safeJd}
 </job_description>
 
 Return strictly valid JSON matching:

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { 
   Sparkles, 
@@ -16,7 +16,9 @@ import {
   AlertTriangle, 
   RefreshCw,
   Search,
-  Video
+  Video,
+  Menu,
+  X
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useVideoBackground } from "../contexts/VideoBackgroundContext";
@@ -32,7 +34,13 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
   const navigate = useNavigate();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // Auto-close mobile drawer on route navigation
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   const navLinks = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -172,6 +180,30 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
               />
             </button>
 
+            {/* Mobile Search Button (< md) */}
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                className="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+                title="Search features (⌘K)"
+                aria-label="Search features"
+              >
+                <Search className="w-4 h-4 text-slate-500" />
+              </button>
+            )}
+
+            {/* Mobile Hamburger Toggle Button (< lg) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="lg:hidden p-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
             {/* User Profile Dropdown */}
             {user ? (
               <div className="relative">
@@ -277,6 +309,60 @@ export function Navbar({ onOpenCommandPalette }: NavbarProps) {
           </div>
 
         </div>
+
+        {/* Mobile Navigation Drawer (< lg) */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-white/98 backdrop-blur-xl border-t border-slate-200/90 shadow-xl px-4 py-4 space-y-3 transition-all animate-in fade-in slide-in-from-top-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {navLinks.map((item) => {
+                const Icon = item.icon;
+                const isActive = location.pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all min-h-[44px] ${
+                      isActive
+                        ? "bg-indigo-600 text-white shadow-sm"
+                        : "text-slate-700 hover:bg-slate-100/90 hover:text-slate-900 border border-slate-150"
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-indigo-600"}`} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Mobile Actions Footer */}
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              {onOpenCommandPalette && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenCommandPalette();
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 transition-colors cursor-pointer min-h-[42px]"
+                >
+                  <Search className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Search features (⌘K)</span>
+                </button>
+              )}
+              {user && (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-rose-600 font-bold hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer min-h-[42px]"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Delete Account Modal */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { VideoBackgroundProvider } from "./contexts/VideoBackgroundContext";
 import { AnimatedVideoBackground } from "./components/AnimatedVideoBackground";
@@ -189,9 +189,23 @@ function highlightDiff(text: string, words: string[] | undefined, highlightClass
 }
 
 export function TalentArcWorkspace() {
-  // User Authentication & Firestore history state
-  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
-  const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const { user: authUser, userProfile } = useAuth();
+
+  // User Authentication & Firestore history state derived cleanly from AuthContext
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
+    if (!authUser) return null;
+    return {
+      uid: authUser.uid,
+      email: authUser.email || "",
+      displayName: authUser.displayName || userProfile?.displayName || "Candidate",
+      isLocalSandbox:
+        authUser.uid.startsWith("cand_") ||
+        authUser.uid.startsWith("guest_") ||
+        authUser.uid.startsWith("demo_") ||
+        Boolean((authUser as any).isLocalSandbox),
+    };
+  });
+  const [isAuthChecking, setIsAuthChecking] = useState(false);
   const [historyList, setHistoryList] = useState<any[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
@@ -219,36 +233,37 @@ export function TalentArcWorkspace() {
   // Theme Management (Always Light Mode for optimal visual readability)
   const isDarkMode = false;
 
-  // Firebase auth observer + local sandbox fallback checking
+  // Sync currentUser with AuthContext & load past evaluations
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const appUser: AppUser = {
-          uid: user.uid,
-          email: user.email || "",
-          displayName: user.displayName || "Recruiter",
-          isLocalSandbox: false
-        };
-        setCurrentUser(appUser);
-        fetchHistory(user.uid, false);
-      } else {
-        const localUserStr = localStorage.getItem("sandbox_recruiter_user");
-        if (localUserStr) {
-          try {
-            const localUser = JSON.parse(localUserStr);
-            setCurrentUser(localUser);
-            fetchHistory(localUser.uid, true);
-          } catch (e) {
-            setCurrentUser(null);
-          }
-        } else {
+    if (authUser) {
+      const updatedUser: AppUser = {
+        uid: authUser.uid,
+        email: authUser.email || "",
+        displayName: authUser.displayName || userProfile?.displayName || "Candidate",
+        isLocalSandbox:
+          authUser.uid.startsWith("cand_") ||
+          authUser.uid.startsWith("guest_") ||
+          authUser.uid.startsWith("demo_") ||
+          Boolean((authUser as any).isLocalSandbox),
+      };
+      setCurrentUser(updatedUser);
+      fetchHistory(updatedUser.uid, updatedUser.isLocalSandbox);
+    } else {
+      const localUserStr = localStorage.getItem("sandbox_recruiter_user");
+      if (localUserStr) {
+        try {
+          const localUser = JSON.parse(localUserStr);
+          setCurrentUser(localUser);
+          fetchHistory(localUser.uid, true);
+        } catch {
           setCurrentUser(null);
         }
+      } else {
+        setCurrentUser(null);
       }
-      setIsAuthChecking(false);
-    });
-    return () => unsubscribe();
-  }, []);
+    }
+    setIsAuthChecking(false);
+  }, [authUser?.uid, userProfile?.displayName]);
 
   // Fetch past evaluations from Firestore or LocalStorage
   const fetchHistory = async (uid: string, isLocalSandbox?: boolean) => {

@@ -103,7 +103,15 @@ export function ApplicationTracker() {
           }
         }
       } catch (err) {
-        console.warn("[Tracker] Fetch applications fallback:", err);
+        console.warn("[Tracker] Fetch applications fallback to local storage:", err);
+        try {
+          const localStr = localStorage.getItem(`talentarc_apps_${user.uid}`);
+          if (localStr) {
+            setApplications(JSON.parse(localStr));
+          }
+        } catch {
+          // Ignore parse errors
+        }
       } finally {
         setLoading(false);
       }

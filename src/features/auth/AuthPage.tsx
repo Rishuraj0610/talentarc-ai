@@ -32,20 +32,21 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
 
-  const { login, register, loginWithGoogle, loginAsGuest, loginWithDemoCandidate, resetPassword, user } = useAuth();
+  const { login, register, loginWithGoogle, loginAsGuest, loginWithDemoCandidate, resetPassword, user, loading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Redirect target
-  const from = (location.state as any)?.from?.pathname || "/dashboard";
+  // Redirect target safely sanitized to avoid redirect loops
+  const rawFrom = (location.state as any)?.from?.pathname;
+  const targetDestination = rawFrom && rawFrom !== "/login" && rawFrom !== "/register" ? rawFrom : "/dashboard";
 
-  // Auto-redirect if already logged in
+  // Auto-redirect only when user is verified and loading has settled
   useEffect(() => {
-    if (user) {
-      navigate(from, { replace: true });
+    if (!loading && user) {
+      navigate(targetDestination, { replace: true });
     }
-  }, [user, from, navigate]);
+  }, [user, loading, targetDestination, navigate]);
 
   // Password Strength Calculation (min 8 chars, uppercase, lowercase, number)
   const hasLength = password.length >= 8;
@@ -79,7 +80,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       } else {
         await register(email, password, fullName || "Candidate");
       }
-      navigate(from, { replace: true });
+      navigate(targetDestination, { replace: true });
     } catch {
       // Error handled inside AuthContext with toast
     } finally {
@@ -91,7 +92,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setIsSubmitting(true);
     try {
       await loginWithGoogle();
-      navigate(from, { replace: true });
+      navigate(targetDestination, { replace: true });
     } catch {
       // Handled in AuthContext
     } finally {
@@ -103,7 +104,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setIsSubmitting(true);
     try {
       await loginAsGuest();
-      navigate(from, { replace: true });
+      navigate(targetDestination, { replace: true });
     } catch {
       // Handled in AuthContext
     } finally {
@@ -115,7 +116,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setIsSubmitting(true);
     try {
       await loginWithDemoCandidate();
-      navigate(from, { replace: true });
+      navigate(targetDestination, { replace: true });
     } catch {
       // Handled in AuthContext
     } finally {
