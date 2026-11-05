@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { VideoBackgroundProvider } from "./contexts/VideoBackgroundContext";
@@ -1667,17 +1667,21 @@ Metrics audit rendered securely by AgenticRecruit systems.
 
 function AppLayout() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const location = useLocation();
+  const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
 
   return (
     <div className="min-h-screen bg-slate-50/80 text-slate-900 flex flex-col font-sans transition-colors relative selection:bg-indigo-500 selection:text-white">
       {/* Dynamic Animated Video Motion Background */}
       <AnimatedVideoBackground />
-      <Navbar onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
-      <CommandPalette
-        isOpen={commandPaletteOpen}
-        onClose={() => setCommandPaletteOpen(false)}
-      />
-      <main className="flex-1 relative z-10">
+      {!isAuthPage && <Navbar onOpenCommandPalette={() => setCommandPaletteOpen(true)} />}
+      {!isAuthPage && (
+        <CommandPalette
+          isOpen={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+        />
+      )}
+      <main className="flex-1 relative z-10 flex flex-col">
         <Routes>
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
